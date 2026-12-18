@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer golden rusk toast slice within 66dp safe zone (center 21..87) -->
+    <path
+        android:fillColor="#FDE68A"
+        android:pathData="M34,36 C34,29 41,25 54,25 C67,25 74,29 74,36 L74,73 C74,77 71,80 67,80 L41,80 C37,80 34,77 34,73 Z" />
+    <!-- Baked golden inner crumb -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M39,39 C39,34 44,31 54,31 C64,31 69,34 69,39 L69,71 C69,73 67,75 65,75 L43,75 C41,75 39,73 39,71 Z" />
+    <!-- Warm cream crest badge -->
+    <path
+        android:fillColor="#FFF8EE"
+        android:pathData="M54,41 A12,12 0 1,0 54,65 A12,12 0 1,0 54,41 Z" />
+    <!-- Crimson center toast/crown accent -->
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M48,48 L60,48 L60,58 C60,59.5 58.5,60.5 57,60.5 L51,60.5 C49.5,60.5 48,59.5 48,58 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M50,45 L54,41.5 L58,45 Z" />
+</vector>

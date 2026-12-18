@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized factory owner or manager UID record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Signed-in user portal role and linked distributor identity.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "customer"] },
+        "customerId": { "type": "string" },
+        "customerCode": { "type": "string" },
+        "shopName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "customerId", "customerCode", "shopName", "mobile", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Aradhya Milk Rusk product catalog item (Small Pack or Big Pack) with live Packet & Peti rates.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "packType": { "type": "string", "enum": ["SMALL", "BIG"] },
+        "hsnCode": { "type": "string" },
+        "packetRate": { "type": "number" },
+        "petiRate": { "type": "number" },
+        "packetsPerPeti": { "type": "integer" },
+        "readyStockPackets": { "type": "integer" },
+        "customPhotoBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "packType", "hsnCode", "packetRate", "petiRate", "packetsPerPeti", "readyStockPackets", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Distributor / Dukandar khata profile and running balance.",
+      "type": "object",
+      "properties": {
+        "customerCode": { "type": "string" },
+        "shopName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "address": { "type": "string" },
+        "gstinPanAadhar": { "type": "string" },
+        "linkPin": { "type": "string" },
+        "linkedUid": { "type": "string" },
+        "linkedEmail": { "type": "string" },
+        "totalPacketsSupplied": { "type": "integer" },
+        "totalBilledAmount": { "type": "number" },
+        "totalPaidAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerCode", "shopName", "mobile", "address", "gstinPanAadhar", "linkPin", "linkedUid", "totalPacketsSupplied", "totalBilledAmount", "totalPaidAmount", "createdAt", "updatedAt"]
+    },
+    "CustomerLink": {
+      "title": "CustomerLink",
+      "description": "Private exact-key lookup token keyed by CODE_MOBILE_PIN for customer onboarding.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerCode": { "type": "string" },
+        "shopName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "customerCode", "shopName", "mobile", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer rusk order and dispatch/invoice record.",
+      "type": "object",
+      "properties": {
+        "billNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerMobile": { "type": "string" },
+        "customerAddress": { "type": "string" },
+        "customerGstin": { "type": "string" },
+        "items": { "type": "array" },
+        "totalPackets": { "type": "integer" },
+        "subtotal": { "type": "number" },
+        "gstEnabled": { "type": "boolean" },
+        "gstRatePercent": { "type": "number" },
+        "cgstAmount": { "type": "number" },
+        "sgstAmount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "packed", "dispatched"] },
+        "vehicleNumber": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["billNumber", "customerId", "customerUid", "customerName", "customerMobile", "customerAddress", "customerGstin", "items", "totalPackets", "subtotal", "gstEnabled", "gstRatePercent", "cgstAmount", "sgstAmount", "grandTotal", "status", "vehicleNumber", "notes", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Jama payment entry recorded by the owner against a customer.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "amount": { "type": "number" },
+        "mode": { "type": "string", "enum": ["CASH", "UPI", "BANK"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "customerUid", "customerName", "amount", "mode", "note", "createdAt", "updatedAt"]
+    },
+    "RawMaterial": {
+      "title": "RawMaterial",
+      "description": "Factory raw material stock item (Admin-only).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "unit": { "type": "string" },
+        "currentStock": { "type": "number" },
+        "minThreshold": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "unit", "currentStock", "minThreshold", "createdAt", "updatedAt"]
+    },
+    "RawMaterialLog": {
+      "title": "RawMaterialLog",
+      "description": "Stock Aaya / Stock Kharch Hua movement log (Admin-only).",
+      "type": "object",
+      "properties": {
+        "materialId": { "type": "string" },
+        "materialName": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["IN", "OUT"] },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["materialId", "materialName", "entryType", "quantity", "unit", "note", "createdAt", "updatedAt"]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "Factory Mazdoor profile and salary summary (Admin-only).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "mobile": { "type": "string" },
+        "wageType": { "type": "string", "enum": ["DAILY", "MONTHLY"] },
+        "wageRate": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "mobile", "wageType", "wageRate", "totalEarned", "totalPaid", "createdAt", "updatedAt"]
+    },
+    "WorkerEntry": {
+      "title": "WorkerEntry",
+      "description": "Daily haziri or advance/wage payment entry (Admin-only).",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "workerName": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["ATTENDANCE_FULL", "ATTENDANCE_HALF", "ABSENT", "PAYMENT"] },
+        "amountEarned": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "dateLabel": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "workerName", "entryType", "amountEarned", "amountPaid", "dateLabel", "note", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UIDs"
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User role and linked customer profile"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Aradhya Milk Rusk Small Pack and Big Pack catalog"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Distributor khata accounts with strict owner/linkedUid isolation"
+    },
+    "/customer_links/{linkKey}": {
+      "schema": { "$ref": "#/entities/CustomerLink" },
+      "description": "Exact-key customer onboarding lookup tokens"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Rusk orders and dispatch/invoice records"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Customer payment receipts"
+    },
+    "/raw_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/RawMaterial" },
+      "description": "Factory raw materials inventory (Admin-only)"
+    },
+    "/raw_material_logs/{logId}": {
+      "schema": { "$ref": "#/entities/RawMaterialLog" },
+      "description": "Raw material in/out logs (Admin-only)"
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "Factory worker roster (Admin-only)"
+    },
+    "/worker_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/WorkerEntry" },
+      "description": "Worker haziri and payment ledger (Admin-only)"
+    }
+  }
+}

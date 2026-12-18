@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'gunjandevi1490@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+             data.keys().hasOnly(['email', 'createdAt']) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'customerId', 'customerCode', 'shopName', 'mobile', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'customerId', 'customerCode', 'shopName', 'mobile', 'createdAt', 'updatedAt']) &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.role in ['admin', 'customer'] &&
+             data.customerId is string && data.customerId.size() <= 128 &&
+             data.customerCode is string && data.customerCode.size() <= 40 &&
+             data.shopName is string && data.shopName.size() <= 100 &&
+             data.mobile is string && data.mobile.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'packType', 'hsnCode', 'packetRate', 'petiRate', 'packetsPerPeti', 'readyStockPackets', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'packType', 'hsnCode', 'packetRate', 'petiRate', 'packetsPerPeti', 'readyStockPackets', 'customPhotoBase64', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.packType in ['SMALL', 'BIG'] &&
+             data.hsnCode is string && data.hsnCode.size() >= 2 && data.hsnCode.size() <= 20 &&
+             data.packetRate is number && data.packetRate >= 0 && data.packetRate <= 100000 &&
+             data.petiRate is number && data.petiRate >= 0 && data.petiRate <= 500000 &&
+             data.packetsPerPeti is int && data.packetsPerPeti >= 1 && data.packetsPerPeti <= 1000 &&
+             data.readyStockPackets is int && data.readyStockPackets >= 0 && data.readyStockPackets <= 10000000 &&
+             (!('customPhotoBase64' in data) || data.customPhotoBase64 == null || (data.customPhotoBase64 is string && data.customPhotoBase64.size() <= 400000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['customerCode', 'shopName', 'mobile', 'address', 'gstinPanAadhar', 'linkPin', 'linkedUid', 'totalPacketsSupplied', 'totalBilledAmount', 'totalPaidAmount', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['customerCode', 'shopName', 'mobile', 'address', 'gstinPanAadhar', 'linkPin', 'linkedUid', 'linkedEmail', 'totalPacketsSupplied', 'totalBilledAmount', 'totalPaidAmount', 'createdAt', 'updatedAt']) &&
+             data.customerCode is string && data.customerCode.size() >= 2 && data.customerCode.size() <= 40 &&
+             data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 20 &&
+             data.address is string && data.address.size() <= 250 &&
+             data.gstinPanAadhar is string && data.gstinPanAadhar.size() <= 40 &&
+             data.linkPin is string && data.linkPin.size() >= 4 && data.linkPin.size() <= 12 &&
+             data.linkedUid is string && data.linkedUid.size() <= 128 &&
+             (!('linkedEmail' in data) || data.linkedEmail == null || (data.linkedEmail is string && data.linkedEmail.size() <= 150)) &&
+             data.totalPacketsSupplied is int && data.totalPacketsSupplied >= 0 &&
+             data.totalBilledAmount is number && data.totalBilledAmount >= 0 &&
+             data.totalPaidAmount is number && data.totalPaidAmount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomerLink(data) {
+      return data.keys().hasAll(['customerId', 'customerCode', 'shopName', 'mobile', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['customerId', 'customerCode', 'shopName', 'mobile', 'createdAt', 'updatedAt']) &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerCode is string && data.customerCode.size() >= 2 && data.customerCode.size() <= 40 &&
+             data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['billNumber', 'customerId', 'customerUid', 'customerName', 'customerMobile', 'customerAddress', 'customerGstin', 'items', 'totalPackets', 'subtotal', 'gstEnabled', 'gstRatePercent', 'cgstAmount', 'sgstAmount', 'grandTotal', 'status', 'vehicleNumber', 'notes', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['billNumber', 'customerId', 'customerUid', 'customerName', 'customerMobile', 'customerAddress', 'customerGstin', 'items', 'totalPackets', 'subtotal', 'gstEnabled', 'gstRatePercent', 'cgstAmount', 'sgstAmount', 'grandTotal', 'status', 'vehicleNumber', 'notes', 'createdAt', 'updatedAt']) &&
+             data.billNumber is string && data.billNumber.size() >= 2 && data.billNumber.size() <= 40 &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerUid is string && data.customerUid.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+             data.customerMobile is string && data.customerMobile.size() <= 20 &&
+             data.customerAddress is string && data.customerAddress.size() <= 250 &&
+             data.customerGstin is string && data.customerGstin.size() <= 40 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 10 &&
+             data.items[0] is map &&
+             data.totalPackets is int && data.totalPackets >= 1 && data.totalPackets <= 10000000 &&
+             data.subtotal is number && data.subtotal >= 0 &&
+             data.gstEnabled is bool &&
+             data.gstRatePercent is number && data.gstRatePercent >= 0 && data.gstRatePercent <= 28 &&
+             data.cgstAmount is number && data.cgstAmount >= 0 &&
+             data.sgstAmount is number && data.sgstAmount >= 0 &&
+             data.grandTotal is number && data.grandTotal >= 0 &&
+             data.status in ['pending', 'packed', 'dispatched'] &&
+             data.vehicleNumber is string && data.vehicleNumber.size() <= 40 &&
+             data.notes is string && data.notes.size() <= 250 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['customerId', 'customerUid', 'customerName', 'amount', 'mode', 'note', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['customerId', 'customerUid', 'customerName', 'amount', 'mode', 'note', 'createdAt', 'updatedAt']) &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerUid is string && data.customerUid.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             data.mode in ['CASH', 'UPI', 'BANK'] &&
+             data.note is string && data.note.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRawMaterial(data) {
+      return data.keys().hasAll(['name', 'unit', 'currentStock', 'minThreshold', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'unit', 'currentStock', 'minThreshold', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20 &&
+             data.currentStock is number && data.currentStock >= 0 &&
+             data.minThreshold is number && data.minThreshold >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRawMaterialLog(data) {
+      return data.keys().hasAll(['materialId', 'materialName', 'entryType', 'quantity', 'unit', 'note', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['materialId', 'materialName', 'entryType', 'quantity', 'unit', 'note', 'createdAt', 'updatedAt']) &&
+             data.materialId is string && data.materialId.size() >= 1 && data.materialId.size() <= 128 &&
+             data.materialName is string && data.materialName.size() >= 2 && data.materialName.size() <= 80 &&
+             data.entryType in ['IN', 'OUT'] &&
+             data.quantity is number && data.quantity > 0 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorker(data) {
+      return data.keys().hasAll(['name', 'role', 'mobile', 'wageType', 'wageRate', 'totalEarned', 'totalPaid', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'role', 'mobile', 'wageType', 'wageRate', 'totalEarned', 'totalPaid', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.role is string && data.role.size() >= 2 && data.role.size() <= 60 &&
+             data.mobile is string && data.mobile.size() <= 20 &&
+             data.wageType in ['DAILY', 'MONTHLY'] &&
+             data.wageRate is number && data.wageRate >= 0 &&
+             data.totalEarned is number && data.totalEarned >= 0 &&
+             data.totalPaid is number && data.totalPaid >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkerEntry(data) {
+      return data.keys().hasAll(['workerId', 'workerName', 'entryType', 'amountEarned', 'amountPaid', 'dateLabel', 'note', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['workerId', 'workerName', 'entryType', 'amountEarned', 'amountPaid', 'dateLabel', 'note', 'createdAt', 'updatedAt']) &&
+             data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 128 &&
+             data.workerName is string && data.workerName.size() >= 2 && data.workerName.size() <= 80 &&
+             data.entryType in ['ATTENDANCE_FULL', 'ATTENDANCE_HALF', 'ABSENT', 'PAYMENT'] &&
+             data.amountEarned is number && data.amountEarned >= 0 &&
+             data.amountPaid is number && data.amountPaid >= 0 &&
+             data.dateLabel is string && data.dateLabel.size() <= 30 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) && (
+        (isAdmin() && incoming().uid == uid) ||
+        (
+          request.auth.uid == uid &&
+          incoming().uid == request.auth.uid &&
+          incoming().role == 'customer' &&
+          incoming().customerId.size() >= 1 &&
+          exists(/databases/$(database)/documents/customers/$(incoming().customerId)) &&
+          get(/databases/$(database)/documents/customers/$(incoming().customerId)).data.linkedUid == '' &&
+          getAfter(/databases/$(database)/documents/customers/$(incoming().customerId)).data.linkedUid == request.auth.uid &&
+          incoming().customerCode == get(/databases/$(database)/documents/customers/$(incoming().customerId)).data.customerCode &&
+          incoming().mobile == get(/databases/$(database)/documents/customers/$(incoming().customerId)).data.mobile
+        )
+      );
+      allow update: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().uid == existing().uid && (
+        isAdmin() ||
+        (
+          request.auth.uid == uid &&
+          incoming().role == existing().role &&
+          incoming().customerId == existing().customerId &&
+          incoming().customerCode == existing().customerCode &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (
+        isAdmin() || existing().linkedUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.linkedUid == request.auth.uid
+      );
+      allow create: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming());
+      allow update: if isSignedIn() && isValidId(customerId) && isValidCustomer(incoming()) &&
+                       incoming().createdAt == existing().createdAt && (
+        isAdmin() ||
+        (
+          existing().linkedUid == '' &&
+          incoming().linkedUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['linkedUid', 'linkedEmail', 'updatedAt']) &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.customerId == customerId
+        )
+      );
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    match /customer_links/{linkKey} {
+      allow get: if isSignedIn() && isValidId(linkKey);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(linkKey) && isValidCustomerLink(incoming());
+      allow update: if isAdmin() && isValidId(linkKey) && isValidCustomerLink(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(linkKey);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        isAdmin() || existing().customerUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.customerUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().customerUid == request.auth.uid &&
+          incoming().status == 'pending' &&
+          incoming().vehicleNumber == '' &&
+          exists(/databases/$(database)/documents/customers/$(incoming().customerId)) &&
+          get(/databases/$(database)/documents/customers/$(incoming().customerId)).data.linkedUid == request.auth.uid
+        )
+      );
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().customerId == existing().customerId;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (
+        isAdmin() || existing().customerUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.customerUid == request.auth.uid
+      );
+      allow create: if isAdmin() && isValidId(paymentId) && isValidPayment(incoming());
+      allow update: if isAdmin() && isValidId(paymentId) && isValidPayment(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().customerId == existing().customerId;
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    match /raw_materials/{materialId} {
+      allow get: if isAdmin() && isValidId(materialId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(materialId) && isValidRawMaterial(incoming());
+      allow update: if isAdmin() && isValidId(materialId) && isValidRawMaterial(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    match /raw_material_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidRawMaterialLog(incoming());
+      allow update: if isAdmin() && isValidId(logId) && isValidRawMaterialLog(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /workers/{workerId} {
+      allow get: if isAdmin() && isValidId(workerId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(workerId) && isValidWorker(incoming());
+      allow update: if isAdmin() && isValidId(workerId) && isValidWorker(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(workerId);
+    }
+
+    match /worker_entries/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(entryId) && isValidWorkerEntry(incoming());
+      allow update: if isAdmin() && isValidId(entryId) && isValidWorkerEntry(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+  }
+}

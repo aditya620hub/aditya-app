@@ -1,0 +1,6 @@
+{
+  "name": "Shree Durga Food",
+  "description": "Factory & Distributor portal in Hinglish for SHREE DURGA FOOD PRODUCT (Aradhya Milk Rusk) with Firebase Auth & Firestore isolation, inventory, worker khata, and PDF invoices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
